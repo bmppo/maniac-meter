@@ -7,7 +7,8 @@
 - **Изменено:** `scale.js` (`STORAGE_KEY`, `initialPercent`, коты `horror` и `larry`, настроение `sus`), `app.js` (localStorage), `style.css` (угловые коты поверх главного), `cats/horror.webp`, `cats/larry.webp`, `tests/scale.test.js`, `spec.md`, `AGENTS.md`.
 - **Проверка:** `node --test` — 27/27; в браузере: 64% переживает перезагрузку, мусор в localStorage даёт 0%; на 0% видны нож, `horror` и `larry`, на 25% — нож, каска, кулак, кот в шоке; консоль чистая.
 - **Риски:** `horror` — картинка с испуганным человеком, выбор Herman'а.
-- **Next steps:** коммит и push после «да» Herman'а (Pages обновится сам); проверить на настоящем телефоне.
+- **Опубликовано:** коммит `b941d65`, сайт проверен с обходом кеша (Pages отдаёт `max-age=600`).
+- **Next steps:** проверить на настоящем телефоне.
 - **Ветка и worktree:** `main`; worktree не создавался.
 
 ## 2026-12-04 — T1: страница со шкалой и мем-котами (Claude Code)
