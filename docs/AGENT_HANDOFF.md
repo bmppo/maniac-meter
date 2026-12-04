@@ -7,7 +7,8 @@
 - **Изменено:** `index.html`, `style.css`, `app.js`, `scale.js`, `cats/*.webp` (8 шт.), `tests/scale.test.js`, `package.json`, `.nojekyll`, `spec.md`, `AGENTS.md`.
 - **Проверка:** `node --test` — 21/21; в браузере 375×812, 360×640, 430×932, 1280×800: нет прокрутки, коты не наезжают на текст, консоль чистая. На 320×568 коты касаются текста на несколько px, на 320×454 страница прокручивается. Ревью workflow (4 ревьюера + проверка находок): 6 подтверждённых находок, все закрыты. На настоящем телефоне не проверено.
 - **Риски:** репозиторий публичный, мем-картинки чужие (решение Herman'а); тач проверен только эмуляцией.
-- **Next steps:** Herman кладёт два файла злых котов (чёрный «evil Larry», кот над испуганным человеком) → строка в `STICKERS` на каждого → коммит → `gh repo create bmppo/maniac-meter --public` → GitHub Pages из `main` → проверить `https://bmppo.github.io/maniac-meter/` → запись в `agent-kit/catalog/projects.yaml`.
+- **Опубликовано:** https://bmppo.github.io/maniac-meter/ (коммит `4fad96d`, Pages из `main`); проект записан в `agent-kit/catalog/projects.yaml`.
+- **Next steps:** Herman кладёт два файла злых котов (чёрный «evil Larry», кот над испуганным человеком) в `cats/` → строка в `STICKERS` на каждого → тесты → коммит и push (Pages обновится сам).
 - **Ветка и worktree:** `main`; worktree не создавался.
 
 ## YYYY-MM-DD — <задача> (<агент>)
