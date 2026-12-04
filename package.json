@@ -1,0 +1,6 @@
+{
+  "name": "maniac-meter",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

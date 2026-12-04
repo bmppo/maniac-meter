@@ -1,0 +1,23 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Parallel git worktrees (see AGENTS.md)
+.worktrees/
+# Claude Code built-in worktrees and local settings
+.claude/worktrees/
+.claude/settings.local.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+
+# macOS
+.DS_Store

@@ -1,0 +1,238 @@
+:root {
+  --bg-from: #3e0710;
+  --bg-to: #380a27;
+  --fg: #ffffff;
+  --fill: 0%;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg-from); overflow-x: hidden; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  overflow-x: hidden;
+  color: var(--fg);
+  background: linear-gradient(160deg, var(--bg-from), var(--bg-to));
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Колонка: коты сверху, шкала, коты снизу. Коты всегда вплотную к шкале. */
+.stage {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 30rem);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  overflow: hidden;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding: .25rem 1.5rem;
+  padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right));
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+#percent {
+  display: block;
+  margin-top: .75rem;
+  font-size: clamp(4.5rem, 24vw, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+#verdict {
+  margin: .5rem 0 1.25rem;
+  min-height: 1.7rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, var(--fg) var(--fill), rgb(128 128 128 / .45) var(--fill));
+}
+
+input[type="range"]::-moz-range-track {
+  height: 14px;
+  border-radius: 7px;
+  background: rgb(128 128 128 / .45);
+}
+
+input[type="range"]::-moz-range-progress {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--fg);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 36px;
+  height: 36px;
+  margin-top: -11px;
+  border: 4px solid var(--fg);
+  border-radius: 50%;
+  background: var(--bg-from);
+  box-shadow: 0 2px 10px rgb(0 0 0 / .35);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 4px solid var(--fg);
+  border-radius: 50%;
+  background: var(--bg-from);
+  box-shadow: 0 2px 10px rgb(0 0 0 / .35);
+}
+
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: .15rem;
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.hint {
+  margin: .75rem 0 0;
+  font-size: .9rem;
+  opacity: .6;
+  transition: opacity .4s;
+}
+
+.touched .hint { opacity: 0; }
+
+/* Мем-коты */
+
+.zone {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 130px;
+  pointer-events: none;
+  container-type: size;
+}
+
+.cat {
+  --o: 0;
+  --s: min(42vw, 150px);
+  position: absolute;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  opacity: var(--o);
+  transform: rotate(var(--r, 0deg)) scale(calc(.6 + .4 * var(--o)));
+  will-change: opacity, transform;
+}
+
+.cat img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+.cat.card img {
+  border: 3px solid #fff;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / .35);
+}
+
+.cat.cut img {
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / .3));
+}
+
+.cat.evil.card img {
+  box-shadow: 0 0 26px rgb(255 30 50 / .75), 0 6px 18px rgb(0 0 0 / .5);
+}
+
+/* Места. Верх: главный кот по центру над заголовком, два по углам за ним. Низ: три кота под шкалой. */
+.slot-hero { z-index: 2; bottom: 7%; left: calc(50% - var(--s) / 2); --r: -3deg; }
+.slot-tl { top: 6%; left: 1%; --r: -10deg; }
+.slot-tr { top: 6%; right: 1%; --r: 9deg; }
+.slot-bl { top: 8%; left: 2%; --r: 5deg; }
+.slot-bc { z-index: 2; top: 7%; left: calc(50% - var(--s) / 2); --r: -2deg; }
+.slot-br { top: 8%; right: 2%; --r: -6deg; }
+
+@supports (width: 1cqw) {
+  .slot-hero { --s: min(64cqw, 86cqh); }
+  .slot-tl, .slot-tr { --s: min(36cqw, 62cqh); }
+  .slot-bl, .slot-br { --s: min(47cqw, 84cqh); }
+  .slot-bc { --s: min(46cqw, 84cqh); }
+}
+
+.cute img { animation: bob 3.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.mid img { animation: sway 4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.evil img { animation: lurk 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-6px) rotate(3deg); }
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+@keyframes lurk {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  45% { transform: translate(0, 3px) scale(1.04); }
+  50% { transform: translate(-2px, 3px) scale(1.04); }
+  55% { transform: translate(2px, 3px) scale(1.04); }
+  60% { transform: translate(0, 3px) scale(1.04); }
+}
+
+@media (max-height: 620px) {
+  #percent { font-size: 4rem; margin-top: .4rem; }
+  #verdict { margin-bottom: .6rem; min-height: 0; }
+  .hint { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat img { animation: none; }
+}
