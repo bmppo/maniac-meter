@@ -10,7 +10,7 @@ import {
   textColor,
   placementOpacity,
   shouldShowFinale,
-} from './scale.js';
+} from './scale.js?v=3';
 
 const root = document.documentElement;
 const meter = document.getElementById('meter');
