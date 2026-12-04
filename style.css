@@ -154,6 +154,9 @@ input[type="range"]:focus-visible {
   container-type: size;
 }
 
+/* Верхняя зона больше нижней: главные коты наверху, шкала ближе к большому пальцу. */
+.zone.top { flex-grow: 1.45; }
+
 .cat {
   --o: 0;
   --s: min(42vw, 150px);
@@ -206,7 +209,6 @@ input[type="range"]:focus-visible {
 }
 
 .cute img { animation: bob 3.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
-.sus img { animation: lurk 3.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
 .mid img { animation: sway 4s ease-in-out infinite; animation-delay: var(--d, 0s); }
 .evil img { animation: lurk 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
 
@@ -234,6 +236,62 @@ input[type="range"]:focus-visible {
   .hint { display: none; }
 }
 
+/* Финал на 100%: картинка на весь экран на пару секунд. Тап закрывает раньше. */
+#finale {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  background: #000 url(cats/sniff.webp) center / cover no-repeat;
+  overflow: hidden;
+}
+
+/* Затемнённая размытая подложка: картинка занимает весь экран, а надпись на ней не обрезается. */
+#finale::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / .55);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+#finale.show {
+  display: block;
+  animation: finale-fade var(--finale-ms, 2600ms) ease-in-out both;
+}
+
+#finale img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#finale.show img {
+  animation: finale-sniff var(--finale-ms, 2600ms) cubic-bezier(.2, .9, .3, 1.1) both;
+}
+
+@keyframes finale-fade {
+  0% { opacity: 0; }
+  8%, 86% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Морда «принюхивается»: влетает издалека и дважды тянется носом к экрану. */
+@keyframes finale-sniff {
+  0% { transform: scale(.15) rotate(-8deg); }
+  14% { transform: scale(1.06) rotate(1deg); }
+  22% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.05) translateY(-1%); }
+  52% { transform: scale(1); }
+  68% { transform: scale(1.06) translateY(-1.5%); }
+  82% { transform: scale(1); }
+  100% { transform: scale(1.12); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cat img { animation: none; }
+  #finale.show img { animation: none; }
 }

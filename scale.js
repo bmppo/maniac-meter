@@ -43,39 +43,66 @@ export function verdict(value) {
   return text;
 }
 
-// evil: 1 на 0% → 0 к 60%. sus: пик на 25%, 0 на 0% и после 50%. mid: пик на 50%, 0 до 20% и после 80%. cute: 0 до 40% → 1 на 100%.
-export function catMix(value) {
-  const p = clampPercent(value);
-  return {
-    evil: clamp01(1 - p / 60),
-    sus: clamp01(1 - Math.abs(p - 25) / 25),
-    mid: clamp01(1 - Math.abs(p - 50) / 30),
-    cute: clamp01((p - 40) / 60),
-  };
-}
+// Места для котов. Над шкалой — главные (палец закрывает низ экрана), под шкалой — остальные.
+export const TOP_SLOTS = ['hero', 'tl', 'tr'];
+export const BOTTOM_SLOTS = ['bl', 'bc', 'br'];
 
-// Мем-коты. Файл картинки — cats/<id>.webp. kind: card — фото в рамке, cut — вырезанный стикер.
-// Порядок внутри настроения важен: первый злой уходит последним, последний милый приходит последним.
-export const STICKERS = [
-  { id: 'knife', mood: 'evil', slot: 'hero', kind: 'card', alt: 'Кот с ножом' },
-  { id: 'horror', mood: 'evil', slot: 'bl', kind: 'card', alt: 'Кот над испуганным человеком' },
-  { id: 'larry', mood: 'evil', slot: 'br', kind: 'card', alt: 'Чёрный кот смотрит сверху' },
-  { id: 'helmet', mood: 'sus', slot: 'tr', kind: 'card', alt: 'Кот в каске' },
-  { id: 'punch', mood: 'sus', slot: 'tl', kind: 'cut', alt: 'Кот с кулаком' },
-  { id: 'shocked', mood: 'mid', slot: 'bc', kind: 'card', alt: 'Кот в шоке' },
-  { id: 'nihao', mood: 'mid', slot: 'tl', kind: 'card', alt: 'Кот с бородой' },
-  { id: 'sixseven', mood: 'cute', slot: 'br', kind: 'cut', alt: 'Кот разводит лапами' },
-  { id: 'dance', mood: 'cute', slot: 'bl', kind: 'cut', alt: 'Танцующий котёнок' },
-  { id: 'rose', mood: 'cute', slot: 'hero', kind: 'cut', alt: 'Котёнок с розой' },
+// Места меняют котов не одновременно, а со сдвигом в пару процентов: экран не мигает целиком.
+const SLOT_SHIFT = { hero: 0, tl: -2, tr: 2, bl: -1, bc: 1, br: 3 };
+
+// Появления котов: кот id (файл cats/<id>.webp) сидит на месте slot, пока шкала между from и to.
+// kind: card — фото в рамке, cut — вырезанный стикер. Один кот может появляться несколько раз.
+// Каждое место должно быть занято на всей шкале: отрезки одного места идут встык от 0 до 100.
+const place = (slot, kind, id, from, to) => ({ id, slot, kind, from, to });
+export const PLACEMENTS = [
+  // над шкалой, по центру — главный кот экрана
+  place('hero', 'card', 'knife', 0, 10),
+  place('hero', 'card', 'helmet', 10, 30),
+  place('hero', 'card', 'sideeye', 30, 50),
+  place('hero', 'card', 'coffee', 50, 70),
+  place('hero', 'card', 'approved', 70, 90),
+  place('hero', 'cut', 'rose', 90, 100),
+  // над шкалой, левый угол
+  place('tl', 'card', 'horror', 0, 10),
+  place('tl', 'cut', 'punch', 10, 30),
+  place('tl', 'card', 'nihao', 30, 70),
+  place('tl', 'cut', 'sixseven', 70, 100),
+  // над шкалой, правый угол
+  place('tr', 'card', 'larry', 0, 10),
+  place('tr', 'card', 'angrywhite', 10, 30),
+  place('tr', 'card', 'loading', 30, 70),
+  place('tr', 'cut', 'dance', 70, 100),
+  // под шкалой
+  place('bl', 'card', 'stare', 0, 10),
+  place('bl', 'card', 'blackhand', 10, 50),
+  place('bl', 'card', 'abs', 50, 100),
+  place('bc', 'card', 'wet', 0, 10),
+  place('bc', 'card', 'shocked', 10, 30),
+  place('bc', 'card', 'alien', 30, 70),
+  place('bc', 'card', 'coffee', 70, 90),
+  place('bc', 'card', 'approved', 90, 100),
+  place('br', 'card', 'bugeyes', 0, 30),
+  place('br', 'card', 'fluffy', 30, 90),
+  place('br', 'card', 'coffee', 90, 100),
 ];
 
-// Коты одного настроения появляются по одному: i-й виден, когда доля настроения проходит i/n.
-export function stickerOpacity(value, id) {
-  const sticker = STICKERS.find((s) => s.id === id);
-  if (!sticker) return 0;
-  const group = STICKERS.filter((s) => s.mood === sticker.mood);
-  const share = catMix(value)[sticker.mood];
-  return clamp01(share * group.length - group.indexOf(sticker));
+// Насколько виден кот на данном проценте: 1 внутри своего отрезка, плавная смена на границе.
+// На самой границе уходящий и приходящий видны наполовину; края шкалы (0 и 100) — без затухания.
+export function placementOpacity(value, placement) {
+  const p = clampPercent(value);
+  const shift = SLOT_SHIFT[placement.slot] ?? 0;
+  const fadeIn = placement.from <= 0 ? 1 : clamp01((p - (placement.from + shift)) / 2 + 0.5);
+  const fadeOut = placement.to >= 100 ? 1 : clamp01((placement.to + shift - p) / 2 + 0.5);
+  return Math.min(fadeIn, fadeOut);
+}
+
+// Финал: когда шкалу довели до 100%, картинка cats/<id>.webp на весь экран на пару секунд.
+export const FINALE = { id: 'sniff', durationMs: 2600 };
+
+// prev — прошлое значение шкалы (null при открытии страницы), next — новое.
+export function shouldShowFinale(prev, next) {
+  if (prev === null || prev === undefined) return false;
+  return clampPercent(prev) < 100 && clampPercent(next) === 100;
 }
 
 function hslToRgb(h, s, l) {

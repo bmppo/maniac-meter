@@ -21,3 +21,6 @@ node_modules/
 
 # macOS
 .DS_Store
+
+# Сырые картинки котов от Herman: сюда кидать, в git не идут
+cats-inbox/

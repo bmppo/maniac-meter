@@ -4,7 +4,6 @@ import {
   START_PERCENT,
   clampPercent,
   verdict,
-  catMix,
   background,
   textColor,
   luminance,
@@ -53,30 +52,6 @@ test('вердикт есть для каждого процента и меня
   assert.ok(seen.size >= 5, `ступеней вердикта: ${seen.size}`);
 });
 
-test('злые котята: все на 0%, ни одного на 100%, по ходу только убывают', () => {
-  assert.equal(catMix(0).evil, 1);
-  assert.equal(catMix(100).evil, 0);
-  for (const p of ALL.slice(1)) {
-    assert.ok(catMix(p).evil <= catMix(p - 1).evil, `рост на ${p}%`);
-  }
-});
-
-test('милые котята: ни одного на 0%, все на 100%, по ходу только прибывают', () => {
-  assert.equal(catMix(0).cute, 0);
-  assert.equal(catMix(100).cute, 1);
-  for (const p of ALL.slice(1)) {
-    assert.ok(catMix(p).cute >= catMix(p - 1).cute, `спад на ${p}%`);
-  }
-});
-
-test('доли котят всегда в пределах 0–1', () => {
-  for (const p of ALL) {
-    const { evil, cute } = catMix(p);
-    assert.ok(evil >= 0 && evil <= 1);
-    assert.ok(cute >= 0 && cute <= 1);
-  }
-});
-
 test('фон — два валидных hex-цвета на каждом проценте', () => {
   for (const p of ALL) {
     const bg = background(p);
@@ -115,103 +90,121 @@ test('текст читается на фоне на всей шкале (кон
   }
 });
 
-// --- Мем-коты (требование 04.12: картинки Herman'а, кот с ножом — главный злой на старте) ---
+// --- Мем-коты (требования 04.12) ---
+// Главные коты сидят над шкалой (палец закрывает низ), новые — под ней.
+// На первом экране (0%) — кот с ножом, кот над человеком и чёрный кот.
 
-import { existsSync } from 'node:fs';
-import { STICKERS, stickerOpacity } from '../scale.js';
+import { existsSync, readdirSync } from 'node:fs';
+import { PLACEMENTS, TOP_SLOTS, BOTTOM_SLOTS, FINALE, placementOpacity, shouldShowFinale } from '../scale.js';
 
-const byId = (id) => STICKERS.find((s) => s.id === id);
+const SLOTS = [...TOP_SLOTS, ...BOTTOM_SLOTS];
+const visible = (p, min = 0.5) => PLACEMENTS.filter((pl) => placementOpacity(p, pl) >= min);
+const opacityOf = (p, id) => Math.max(0, ...PLACEMENTS.filter((pl) => pl.id === id).map((pl) => placementOpacity(p, pl)));
 
-test('коты «посередине»: нет на 0% и 100%, все на 50%', () => {
-  assert.equal(catMix(0).mid, 0);
-  assert.equal(catMix(100).mid, 0);
-  assert.equal(catMix(50).mid, 1);
+test('места: три над шкалой и три под ней', () => {
+  assert.deepEqual(TOP_SLOTS, ['hero', 'tl', 'tr']);
+  assert.deepEqual(BOTTOM_SLOTS, ['bl', 'bc', 'br']);
+});
+
+test('у каждого появления кота есть файл, место и отрезок шкалы', () => {
+  for (const pl of PLACEMENTS) {
+    assert.ok(existsSync(new URL(`../cats/${pl.id}.webp`, import.meta.url)), `нет файла cats/${pl.id}.webp`);
+    assert.ok(SLOTS.includes(pl.slot), `${pl.id}: место ${pl.slot}`);
+    assert.ok(Number.isInteger(pl.from) && Number.isInteger(pl.to), `${pl.id}: границы не целые`);
+    assert.ok(pl.from >= 0 && pl.to <= 100 && pl.from < pl.to, `${pl.id}: отрезок ${pl.from}–${pl.to}`);
+    assert.ok(['card', 'cut'].includes(pl.kind), `${pl.id}: вид ${pl.kind}`);
+  }
+});
+
+test('все картинки из cats/ используются, кроме финальной', () => {
+  const files = readdirSync(new URL('../cats/', import.meta.url)).filter((f) => f.endsWith('.webp')).map((f) => f.replace('.webp', ''));
+  const used = new Set(PLACEMENTS.map((pl) => pl.id));
+  for (const f of files) {
+    if (f === FINALE.id) continue;
+    assert.ok(used.has(f), `кот ${f} лежит в cats/, но нигде не показан`);
+  }
+  assert.ok(!used.has(FINALE.id), 'финальная картинка не должна быть обычным котом');
+});
+
+test('первый экран: кот с ножом, кот над человеком и чёрный кот — все над шкалой и видны полностью', () => {
+  for (const id of ['knife', 'horror', 'larry']) {
+    const pl = PLACEMENTS.find((x) => x.id === id && x.from === 0);
+    assert.ok(pl, `${id} не стоит на старте`);
+    assert.ok(TOP_SLOTS.includes(pl.slot), `${id} не над шкалой`);
+    assert.equal(placementOpacity(0, pl), 1, `${id} на 0%`);
+  }
+  assert.equal(PLACEMENTS.find((x) => x.id === 'knife' && x.from === 0).slot, 'hero');
+});
+
+test('на 0% над шкалой нет никого, кроме трёх маньяческих котов', () => {
+  const top = visible(0, 0.01).filter((pl) => TOP_SLOTS.includes(pl.slot)).map((pl) => pl.id).sort();
+  assert.deepEqual(top, ['horror', 'knife', 'larry']);
+});
+
+test('на 100% главный — котёнок с розой, злых котов нет', () => {
+  const hero = visible(100).filter((pl) => pl.slot === 'hero').map((pl) => pl.id);
+  assert.deepEqual(hero, ['rose']);
+  for (const id of ['knife', 'horror', 'larry', 'stare', 'helmet', 'punch']) {
+    assert.equal(opacityOf(100, id), 0, `${id} на 100%`);
+  }
+});
+
+test('на любом проценте занято каждое из шести мест', () => {
   for (const p of ALL) {
-    const { mid } = catMix(p);
-    assert.ok(mid >= 0 && mid <= 1);
-  }
-});
-
-test('у каждого кота свой id, настроение, место и файл картинки', () => {
-  const ids = new Set();
-  for (const s of STICKERS) {
-    assert.ok(!ids.has(s.id), `дубль ${s.id}`);
-    ids.add(s.id);
-    assert.ok(['evil', 'sus', 'mid', 'cute'].includes(s.mood), `${s.id}: настроение ${s.mood}`);
-    assert.ok(['hero', 'tl', 'tr', 'bl', 'bc', 'br'].includes(s.slot), `${s.id}: место ${s.slot}`);
-    assert.ok(existsSync(new URL(`../cats/${s.id}.webp`, import.meta.url)), `нет файла cats/${s.id}.webp`);
-  }
-});
-
-test('кот с ножом — главный злой: первый среди злых и на главном месте', () => {
-  const evil = STICKERS.filter((s) => s.mood === 'evil');
-  assert.equal(evil[0].id, 'knife');
-  assert.equal(byId('knife').slot, 'hero');
-});
-
-test('злые, средние и милые коты распределены как решил Herman', () => {
-  for (const id of ['knife', 'horror', 'larry']) assert.equal(byId(id).mood, 'evil', id);
-  assert.equal(byId('larry').slot, 'br');
-  // каска и кулак — не на старте, а в зоне «скорее маньяк» (решение 04.12)
-  for (const id of ['helmet', 'punch']) assert.equal(byId(id).mood, 'sus', id);
-  assert.equal(byId('horror').slot, 'bl');
-  for (const id of ['rose', 'dance', 'sixseven']) assert.equal(byId(id).mood, 'cute', id);
-  assert.equal(byId('rose').slot, 'hero');
-});
-
-test('на 0% видны все злые и никто другой; на 100% — все милые и никто другой', () => {
-  for (const s of STICKERS) {
-    assert.equal(stickerOpacity(0, s.id), s.mood === 'evil' ? 1 : 0, `${s.id} на 0%`);
-    assert.equal(stickerOpacity(100, s.id), s.mood === 'cute' ? 1 : 0, `${s.id} на 100%`);
-  }
-});
-
-test('кот с ножом уходит последним из злых, кот с розой приходит последним из милых', () => {
-  for (const p of ALL) {
-    for (const s of STICKERS) {
-      if (s.mood === 'evil') assert.ok(stickerOpacity(p, 'knife') >= stickerOpacity(p, s.id));
-      if (s.mood === 'cute') assert.ok(stickerOpacity(p, 'rose') <= stickerOpacity(p, s.id));
+    for (const slot of SLOTS) {
+      const here = visible(p).filter((pl) => pl.slot === slot);
+      assert.ok(here.length >= 1, `на ${p}% место ${slot} пустое`);
     }
   }
 });
 
-test('экран никогда не пустой: на любом проценте хотя бы один кот виден хорошо', () => {
+test('на одном месте не сидят два хорошо видимых кота', () => {
   for (const p of ALL) {
-    const best = Math.max(...STICKERS.map((s) => stickerOpacity(p, s.id)));
-    assert.ok(best >= 0.5, `на ${p}% лучший кот виден на ${best}`);
-  }
-});
-
-test('два кота не сидят на одном месте одновременно', () => {
-  for (const p of ALL) {
-    const seen = new Map();
-    for (const s of STICKERS) {
-      if (stickerOpacity(p, s.id) <= 0.25) continue;
-      assert.ok(!seen.has(s.slot), `на ${p}% место ${s.slot} делят ${seen.get(s.slot)} и ${s.id}`);
-      seen.set(s.slot, s.id);
+    for (const slot of SLOTS) {
+      const here = PLACEMENTS.filter((pl) => pl.slot === slot && placementOpacity(p, pl) > 0.5);
+      assert.ok(here.length <= 1, `на ${p}% место ${slot} делят ${here.map((x) => x.id).join(' и ')}`);
     }
   }
 });
 
-test('подозрительные коты: нет на 0% и после 50%, все на 25%', () => {
-  assert.equal(catMix(0).sus, 0);
-  assert.equal(catMix(25).sus, 1);
+test('один и тот же кот не показан в двух местах сразу', () => {
   for (const p of ALL) {
-    const { sus } = catMix(p);
-    assert.ok(sus >= 0 && sus <= 1);
-    if (p >= 50) assert.equal(sus, 0, `sus на ${p}%`);
+    const ids = visible(p, 0.26).map((pl) => pl.id);
+    assert.equal(new Set(ids).size, ids.length, `на ${p}% кот повторяется: ${ids.join(', ')}`);
   }
 });
 
-test('на старте внизу нет каски и кулака', () => {
-  assert.equal(stickerOpacity(0, 'helmet'), 0);
-  assert.equal(stickerOpacity(0, 'punch'), 0);
-  assert.equal(stickerOpacity(0, 'horror'), 1);
-  assert.equal(stickerOpacity(0, 'larry'), 1);
+test('видимость кота всегда в пределах 0–1 и вне своего отрезка он не виден', () => {
+  for (const p of ALL) {
+    for (const pl of PLACEMENTS) {
+      const o = placementOpacity(p, pl);
+      assert.ok(o >= 0 && o <= 1);
+      if (p < pl.from - 6 || p > pl.to + 6) assert.equal(o, 0, `${pl.id} виден на ${p}%`);
+    }
+  }
 });
 
-test('неизвестный кот не виден', () => {
-  assert.equal(stickerOpacity(50, 'nope'), 0);
+// --- Финал на 100%: картинка на весь экран на пару секунд ---
+
+test('финальная картинка есть и показывается 2–3 секунды', () => {
+  assert.ok(existsSync(new URL(`../cats/${FINALE.id}.webp`, import.meta.url)));
+  assert.ok(FINALE.durationMs >= 2000 && FINALE.durationMs <= 3000);
+});
+
+test('финал срабатывает, когда шкалу довели до 100%', () => {
+  assert.equal(shouldShowFinale(99, 100), true);
+  assert.equal(shouldShowFinale(40, 100), true);
+});
+
+test('финал не повторяется, пока шкала стоит на 100%, и не срабатывает ниже', () => {
+  assert.equal(shouldShowFinale(100, 100), false);
+  assert.equal(shouldShowFinale(98, 99), false);
+  assert.equal(shouldShowFinale(100, 99), false);
+});
+
+test('финал не срабатывает сам при открытии страницы с сохранёнными 100%', () => {
+  assert.equal(shouldShowFinale(null, 100), false);
+  assert.equal(shouldShowFinale(undefined, 100), false);
 });
 
 // --- Положение шкалы хранит браузер гостя (требование 04.12) ---

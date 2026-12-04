@@ -1,39 +1,65 @@
 import {
+  FINALE,
+  PLACEMENTS,
   STORAGE_KEY,
-  STICKERS,
+  TOP_SLOTS,
   clampPercent,
   initialPercent,
   verdict,
   background,
   textColor,
-  stickerOpacity,
+  placementOpacity,
+  shouldShowFinale,
 } from './scale.js';
 
 const root = document.documentElement;
 const meter = document.getElementById('meter');
 const percentEl = document.getElementById('percent');
 const verdictEl = document.getElementById('verdict');
+const finaleEl = document.getElementById('finale');
 const zones = {
   top: document.getElementById('zone-top'),
   bottom: document.getElementById('zone-bottom'),
 };
-const TOP_SLOTS = ['hero', 'tl', 'tr'];
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 
-// Коты собираются из списка STICKERS: место, настроение и вид задаются классами.
-const cats = STICKERS.map((sticker, i) => {
+// Характер анимации по месту на шкале: злые подрагивают, средние покачиваются, милые подпрыгивают.
+const moodOf = (placement) => (placement.from < 30 ? 'evil' : placement.from < 70 ? 'mid' : 'cute');
+
+// Коты собираются из списка PLACEMENTS: место, вид и характер задаются классами.
+const cats = PLACEMENTS.map((placement, i) => {
   const el = document.createElement('div');
-  el.className = `cat ${sticker.mood} ${sticker.kind} slot-${sticker.slot}`;
-  el.style.setProperty('--d', `${-(i * 0.7).toFixed(1)}s`);
+  el.className = `cat ${moodOf(placement)} ${placement.kind} slot-${placement.slot}`;
+  el.style.setProperty('--d', `${-((i * 0.7) % 3).toFixed(1)}s`);
   const img = document.createElement('img');
-  img.src = `cats/${sticker.id}.webp`;
+  img.src = `cats/${placement.id}.webp`;
   img.alt = '';
   img.decoding = 'async';
   img.draggable = false;
   el.append(img);
-  zones[TOP_SLOTS.includes(sticker.slot) ? 'top' : 'bottom'].append(el);
-  return { id: sticker.id, el };
+  zones[TOP_SLOTS.includes(placement.slot) ? 'top' : 'bottom'].append(el);
+  return { placement, el };
 });
+
+// Финальная картинка грузится заранее, чтобы на 100% появиться сразу.
+const finaleImg = finaleEl.querySelector('img');
+finaleImg.src = `cats/${FINALE.id}.webp`;
+finaleEl.style.setProperty('--finale-ms', `${FINALE.durationMs}ms`);
+
+let finaleTimer = 0;
+function hideFinale() {
+  clearTimeout(finaleTimer);
+  finaleEl.classList.remove('show');
+}
+function showFinale() {
+  hideFinale();
+  void finaleEl.offsetWidth; // перезапуск анимации
+  finaleEl.classList.add('show');
+  finaleTimer = setTimeout(hideFinale, FINALE.durationMs);
+}
+finaleEl.addEventListener('click', hideFinale);
+
+let current = null;
 
 function render(value) {
   const p = clampPercent(value);
@@ -51,8 +77,12 @@ function render(value) {
   meter.setAttribute('aria-valuetext', `${p}%, ${text}`);
 
   for (const cat of cats) {
-    cat.el.style.setProperty('--o', stickerOpacity(p, cat.id).toFixed(3));
+    cat.el.style.setProperty('--o', placementOpacity(p, cat.placement).toFixed(3));
   }
+
+  if (shouldShowFinale(current, p)) showFinale();
+  else if (p < 100) hideFinale();
+  current = p;
 }
 
 // localStorage бывает недоступен (приватный режим, запрет в настройках) — тогда просто не запоминаем.
