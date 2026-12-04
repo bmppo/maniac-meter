@@ -2,6 +2,14 @@
 
 Хронология работы агентов. Новые записи — сверху. Чужие записи не переписывать.
 
+## 2026-12-04 — T2: шкала запоминается в браузере, коты `horror` и `larry` на старте, каска и кулак в `sus` (Claude Code)
+- **Задача:** положение шкалы хранит браузер гостя; два злых кота обязательно на 0%.
+- **Изменено:** `scale.js` (`STORAGE_KEY`, `initialPercent`, коты `horror` и `larry`, настроение `sus`), `app.js` (localStorage), `style.css` (угловые коты поверх главного), `cats/horror.webp`, `cats/larry.webp`, `tests/scale.test.js`, `spec.md`, `AGENTS.md`.
+- **Проверка:** `node --test` — 27/27; в браузере: 64% переживает перезагрузку, мусор в localStorage даёт 0%; на 0% видны нож, `horror` и `larry`, на 25% — нож, каска, кулак, кот в шоке; консоль чистая.
+- **Риски:** `horror` — картинка с испуганным человеком, выбор Herman'а.
+- **Next steps:** коммит и push после «да» Herman'а (Pages обновится сам); проверить на настоящем телефоне.
+- **Ветка и worktree:** `main`; worktree не создавался.
+
 ## 2026-12-04 — T1: страница со шкалой и мем-котами (Claude Code)
 - **Задача:** шуточная страница «Шкала веры в то, что Герман не маньяк» для GitHub Pages.
 - **Изменено:** `index.html`, `style.css`, `app.js`, `scale.js`, `cats/*.webp` (8 шт.), `tests/scale.test.js`, `package.json`, `.nojekyll`, `spec.md`, `AGENTS.md`.

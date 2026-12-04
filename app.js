@@ -1,7 +1,8 @@
 import {
-  START_PERCENT,
+  STORAGE_KEY,
   STICKERS,
   clampPercent,
+  initialPercent,
   verdict,
   background,
   textColor,
@@ -54,10 +55,31 @@ function render(value) {
   }
 }
 
+// localStorage бывает недоступен (приватный режим, запрет в настройках) — тогда просто не запоминаем.
+function readSaved() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function save(p) {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(p));
+  } catch {
+    // не запомнили — не страшно
+  }
+}
+
 meter.addEventListener('input', () => {
   document.body.classList.add('touched');
   render(meter.value);
+  save(clampPercent(meter.value));
 });
 
-meter.value = START_PERCENT;
-render(START_PERCENT);
+const saved = readSaved();
+const start = initialPercent(saved);
+if (saved !== null) document.body.classList.add('touched');
+meter.value = start;
+render(start);

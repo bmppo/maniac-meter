@@ -2,6 +2,9 @@
 
 export const START_PERCENT = 0;
 
+// Ключ в localStorage: браузер гостя помнит, где оставили шкалу.
+export const STORAGE_KEY = 'maniac-meter:percent';
+
 const VERDICTS = [
   [0, 'Точно маньяк 🔪'],
   [10, 'Скорее всего маньяк 😈'],
@@ -25,6 +28,12 @@ export function clampPercent(value) {
   return Math.round(Math.min(100, Math.max(0, n)));
 }
 
+// С чего стартует шкала: с сохранённого значения, а если его нет или оно битое — с START_PERCENT.
+export function initialPercent(stored) {
+  if (stored === null || stored === undefined || String(stored).trim() === '') return START_PERCENT;
+  return clampPercent(stored);
+}
+
 export function verdict(value) {
   const p = clampPercent(value);
   let text = VERDICTS[0][1];
@@ -34,11 +43,12 @@ export function verdict(value) {
   return text;
 }
 
-// evil: 1 на 0% → 0 к 60%. mid: пик на 50%, 0 до 20% и после 80%. cute: 0 до 40% → 1 на 100%.
+// evil: 1 на 0% → 0 к 60%. sus: пик на 25%, 0 на 0% и после 50%. mid: пик на 50%, 0 до 20% и после 80%. cute: 0 до 40% → 1 на 100%.
 export function catMix(value) {
   const p = clampPercent(value);
   return {
     evil: clamp01(1 - p / 60),
+    sus: clamp01(1 - Math.abs(p - 25) / 25),
     mid: clamp01(1 - Math.abs(p - 50) / 30),
     cute: clamp01((p - 40) / 60),
   };
@@ -48,8 +58,10 @@ export function catMix(value) {
 // Порядок внутри настроения важен: первый злой уходит последним, последний милый приходит последним.
 export const STICKERS = [
   { id: 'knife', mood: 'evil', slot: 'hero', kind: 'card', alt: 'Кот с ножом' },
-  { id: 'helmet', mood: 'evil', slot: 'bl', kind: 'card', alt: 'Кот в каске' },
-  { id: 'punch', mood: 'evil', slot: 'br', kind: 'cut', alt: 'Кот с кулаком' },
+  { id: 'horror', mood: 'evil', slot: 'bl', kind: 'card', alt: 'Кот над испуганным человеком' },
+  { id: 'larry', mood: 'evil', slot: 'br', kind: 'card', alt: 'Чёрный кот смотрит сверху' },
+  { id: 'helmet', mood: 'sus', slot: 'tr', kind: 'card', alt: 'Кот в каске' },
+  { id: 'punch', mood: 'sus', slot: 'tl', kind: 'cut', alt: 'Кот с кулаком' },
   { id: 'shocked', mood: 'mid', slot: 'bc', kind: 'card', alt: 'Кот в шоке' },
   { id: 'nihao', mood: 'mid', slot: 'tl', kind: 'card', alt: 'Кот с бородой' },
   { id: 'sixseven', mood: 'cute', slot: 'br', kind: 'cut', alt: 'Кот разводит лапами' },

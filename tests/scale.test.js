@@ -137,7 +137,7 @@ test('у каждого кота свой id, настроение, место �
   for (const s of STICKERS) {
     assert.ok(!ids.has(s.id), `дубль ${s.id}`);
     ids.add(s.id);
-    assert.ok(['evil', 'mid', 'cute'].includes(s.mood), `${s.id}: настроение ${s.mood}`);
+    assert.ok(['evil', 'sus', 'mid', 'cute'].includes(s.mood), `${s.id}: настроение ${s.mood}`);
     assert.ok(['hero', 'tl', 'tr', 'bl', 'bc', 'br'].includes(s.slot), `${s.id}: место ${s.slot}`);
     assert.ok(existsSync(new URL(`../cats/${s.id}.webp`, import.meta.url)), `нет файла cats/${s.id}.webp`);
   }
@@ -150,7 +150,11 @@ test('кот с ножом — главный злой: первый среди 
 });
 
 test('злые, средние и милые коты распределены как решил Herman', () => {
-  for (const id of ['knife', 'helmet', 'punch']) assert.equal(byId(id).mood, 'evil', id);
+  for (const id of ['knife', 'horror', 'larry']) assert.equal(byId(id).mood, 'evil', id);
+  assert.equal(byId('larry').slot, 'br');
+  // каска и кулак — не на старте, а в зоне «скорее маньяк» (решение 04.12)
+  for (const id of ['helmet', 'punch']) assert.equal(byId(id).mood, 'sus', id);
+  assert.equal(byId('horror').slot, 'bl');
   for (const id of ['rose', 'dance', 'sixseven']) assert.equal(byId(id).mood, 'cute', id);
   assert.equal(byId('rose').slot, 'hero');
 });
@@ -189,6 +193,51 @@ test('два кота не сидят на одном месте одновре�
   }
 });
 
+test('подозрительные коты: нет на 0% и после 50%, все на 25%', () => {
+  assert.equal(catMix(0).sus, 0);
+  assert.equal(catMix(25).sus, 1);
+  for (const p of ALL) {
+    const { sus } = catMix(p);
+    assert.ok(sus >= 0 && sus <= 1);
+    if (p >= 50) assert.equal(sus, 0, `sus на ${p}%`);
+  }
+});
+
+test('на старте внизу нет каски и кулака', () => {
+  assert.equal(stickerOpacity(0, 'helmet'), 0);
+  assert.equal(stickerOpacity(0, 'punch'), 0);
+  assert.equal(stickerOpacity(0, 'horror'), 1);
+  assert.equal(stickerOpacity(0, 'larry'), 1);
+});
+
 test('неизвестный кот не виден', () => {
   assert.equal(stickerOpacity(50, 'nope'), 0);
+});
+
+// --- Положение шкалы хранит браузер гостя (требование 04.12) ---
+
+import { STORAGE_KEY, initialPercent } from '../scale.js';
+
+test('первый визит: сохранённого значения нет — шкала на 0%', () => {
+  assert.equal(initialPercent(null), 0);
+  assert.equal(initialPercent(undefined), 0);
+  assert.equal(initialPercent(''), 0);
+});
+
+test('повторный визит: шкала встаёт туда, где её оставили', () => {
+  assert.equal(initialPercent('73'), 73);
+  assert.equal(initialPercent('0'), 0);
+  assert.equal(initialPercent('100'), 100);
+});
+
+test('испорченное сохранённое значение не ломает страницу', () => {
+  assert.equal(initialPercent('abc'), 0);
+  assert.equal(initialPercent('250'), 100);
+  assert.equal(initialPercent('-4'), 0);
+  assert.equal(initialPercent('12.6'), 13);
+});
+
+test('у сохранённого значения есть постоянный ключ', () => {
+  assert.equal(typeof STORAGE_KEY, 'string');
+  assert.ok(STORAGE_KEY.length > 0);
 });

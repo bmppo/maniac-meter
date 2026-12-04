@@ -192,20 +192,21 @@ input[type="range"]:focus-visible {
 
 /* Места. Верх: главный кот по центру над заголовком, два по углам за ним. Низ: три кота под шкалой. */
 .slot-hero { z-index: 2; bottom: 7%; left: calc(50% - var(--s) / 2); --r: -3deg; }
-.slot-tl { top: 6%; left: 1%; --r: -10deg; }
-.slot-tr { top: 6%; right: 1%; --r: 9deg; }
+.slot-tl { z-index: 3; top: 4%; left: 1%; --r: -10deg; }
+.slot-tr { z-index: 3; top: 4%; right: 1%; --r: 9deg; }
 .slot-bl { top: 8%; left: 2%; --r: 5deg; }
 .slot-bc { z-index: 2; top: 7%; left: calc(50% - var(--s) / 2); --r: -2deg; }
 .slot-br { top: 8%; right: 2%; --r: -6deg; }
 
 @supports (width: 1cqw) {
-  .slot-hero { --s: min(64cqw, 86cqh); }
-  .slot-tl, .slot-tr { --s: min(36cqw, 62cqh); }
+  .slot-hero { --s: min(60cqw, 84cqh); }
+  .slot-tl, .slot-tr { --s: min(38cqw, 58cqh); }
   .slot-bl, .slot-br { --s: min(47cqw, 84cqh); }
   .slot-bc { --s: min(46cqw, 84cqh); }
 }
 
 .cute img { animation: bob 3.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.sus img { animation: lurk 3.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
 .mid img { animation: sway 4s ease-in-out infinite; animation-delay: var(--d, 0s); }
 .evil img { animation: lurk 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
 
